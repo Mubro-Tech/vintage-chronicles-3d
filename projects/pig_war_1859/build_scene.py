@@ -229,11 +229,11 @@ def build(proj, profile="HERO"):
     ship.location = (16.0, 34.0, 0.0)
     hull = box("Ship_Hull", (0, 0, 0.9), (11.0, 2.6, 1.9), dark_wood, bevel=0.05)
     hull.parent = ship
-    box("Ship_Stripe", (0, -1.33, 1.25), (10.6, 0.05, 0.35), white_mat, bevel=0.0).parent = ship
+    box("Ship_Stripe", (0, -1.33, 1.25), (10.6, 0.05, 0.35), white_mat, bevel=0.004).parent = ship
     for i, mx in enumerate((-3.4, 0.0, 3.4)):
         mast = cyl(f"Ship_Mast_{i}", (mx, 0, 5.2), 0.09, 7.6, dark_wood, verts=10)
         mast.parent = ship
-        sail = box(f"Ship_Sail_{i}", (mx, 0.12, 5.6), (2.5, 0.04, 3.6), sail_mat, bevel=0.0)
+        sail = box(f"Ship_Sail_{i}", (mx, 0.12, 5.6), (2.5, 0.04, 3.6), sail_mat, bevel=0.004)
         sail.parent = ship
     for i in range(5):
         gun = cyl(f"Ship_Cannon_{i}", (-4 + i * 2.0, -1.55, 1.15), 0.11, 0.9, iron,
@@ -277,11 +277,11 @@ def build(proj, profile="HERO"):
 
     # --- Camera: dense keys tied to script lines, never sleeps, pitch guard respected ---
     cam, focus = c3d.setup_shorts_camera(
-        scene, location=(-0.5, -5.4, 1.35), target_location=(0.1, 0.4, 0.9), lens_mm=32.0)
+        scene, location=(-0.5, -5.4, 1.35), target_location=(-0.1, -1.0, 0.75), lens_mm=32.0)
     cam_keys = [
-        (1, (-0.5, -5.4, 1.35), (0.1, 0.4, 0.9)),
-        (121, (-3.4, -2.4, 1.5), (0.3, 0.5, 0.7)),
-        (210, (-2.2, -3.6, 1.45), (0.55, 0.45, 0.6)),
+        (1, (-0.5, -5.4, 1.35), (-0.1, -1.0, 0.75)),
+        (121, (-3.4, -2.4, 1.5), (-1.4, -0.9, 0.8)),
+        (210, (-2.2, -3.6, 1.45), (-0.7, -1.2, 0.7)),
         (280, (-0.6, -4.2, 2.2), (-2.9, 2.2, 1.5)),
         (364, (2.2, -0.6, 1.7), (5.6, 5.2, 1.2)),
         (447, (2.8, 1.4, 1.55), (5.2, 4.9, 1.0)),
@@ -292,8 +292,8 @@ def build(proj, profile="HERO"):
         (872, (0.0, 1.5, 4.2), (0.0, 10.8, 1.4)),
         (964, (-1.2, -0.8, 1.8), (-3.0, 2.2, 1.5)),
         (1055, (1.5, 1.5, 2.8), (12.0, 30.0, 2.4)),
-        (1137, (-0.5, -5.4, 1.35), (0.1, 0.4, 0.9)),
-        (scene.frame_end, (-0.5, -5.2, 1.35), (0.1, 0.4, 0.9)),
+        (1137, (-0.5, -5.4, 1.35), (-0.1, -1.0, 0.75)),
+        (scene.frame_end, (-0.5, -5.2, 1.35), (-0.1, -1.0, 0.75)),
     ]
     for f, loc, tgt in cam_keys:
         cam.location = loc
