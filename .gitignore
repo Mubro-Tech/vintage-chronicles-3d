@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+projects/*/build/
+qa_out/
+frames_out/
