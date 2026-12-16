@@ -2,10 +2,10 @@
   "title": "The Pig War of 1859",
   "fps": 30,
   "frame_start": 1,
-  "frame_end": 1446,
+  "frame_end": 1237,
   "samples_draft": 14,
   "samples_hero": 36,
   "voice_mode": "edge",
   "voice_id": "en-US-AndrewNeural",
-  "note": "frame_end estimated from check_script 47.7s; re-lock from build/words.json duration after cloud Edge-TTS voice step, before render matrix."
+  "note": "frame_end locked to words.json: 41.242s, 1237 frames, voice approved by Mubeen 2026-12-16."
 }
