@@ -142,6 +142,9 @@ def enable_storybook_ink_lines(scene, thickness=1.5, crease_deg=128.0):
     ls.select_border = True
     ls.select_by_collection = True
     ls.collection = ink_col
+    if getattr(ls, "linestyle", None) is None:
+        # Blender 4.5 does not auto-create a FreestyleLineStyle via the Python API.
+        ls.linestyle = bpy.data.linestyles.new("StorybookInkStyle")
     ls.linestyle.color = (0.045, 0.045, 0.065)  # never pure #000000 black
     ls.linestyle.thickness = thickness
 
