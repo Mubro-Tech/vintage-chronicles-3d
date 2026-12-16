@@ -30,10 +30,16 @@ jobs:
           sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
       - run: sudo ln -sf /opt/blender/blender /usr/local/bin/blender
       - run: |
+          blender -b --python-expr "import ensurepip, subprocess, sys; ensurepip.bootstrap(); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow', 'numpy'])"
+          blender -b --python-expr "from PIL import Image; import numpy; print('BLENDER_PIL_OK')"
+      - run: |
           PROJ=$(jq -r '.active_project' active_project.json)
-          blender -b -P .agents/skills/vintage-chronicles-3d/scripts/verify_scene.py -- --project "${PROJ}/project.json" --out qa_out
+          blender -b -P .agents/skills/vintage-chronicles-3d/scripts/verify_scene.py -- --project "${PROJ}/project.json" --out qa_out 2>&1 | tee qa.log
+          grep -q Traceback qa.log && { echo "QA script crashed"; exit 1; } || true
+          test -f qa_out/qa_report.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qa-preview-bundle
           path: qa_out/
+          if-no-files-found: error
