@@ -59,7 +59,7 @@ def sphere(name, loc, scale, mat):
 def build(proj, profile="HERO"):
     scene = c3d.reset_scene(fps=30)
     scene.frame_start = int(proj.get("frame_start", 1))
-    scene.frame_end = int(proj.get("frame_end", 1446))
+    scene.frame_end = int(proj.get("frame_end", 1237))
     samples = proj.get("samples_draft", 14) if profile == "DRAFT" else proj.get("samples_hero", 36)
     c3d.setup_render_engine(scene, profile=profile, samples=samples)
     c3d.build_unified_world(scene, sun_azimuth_deg=52.0, sun_elevation_deg=30.0, fog_density=0.0025)
@@ -123,9 +123,9 @@ def build(proj, profile="HERO"):
     map_board = box("Island_Map_Board", (-3.05, 2.2, 1.55), (0.06, 1.5, 1.05), white_mat, bevel=0.005)
     border_line = box("Border_Line", (-2.99, 2.2, 1.55), (0.03, 0.05, 0.95), uk_red, bevel=0.0)
     border_line.location.y = 1.85
-    border_line.keyframe_insert("location", frame=1102)
+    border_line.keyframe_insert("location", frame=964)
     border_line.location.y = 2.45
-    border_line.keyframe_insert("location", frame=1210)
+    border_line.keyframe_insert("location", frame=1055)
     c3d.set_bezier_easing(border_line)
 
     # --- Midground: British company farm ---
@@ -157,15 +157,15 @@ def build(proj, profile="HERO"):
             leg = cyl(f"Pig_Leg_{lx}_{ly}", (lx, ly, 0.18), 0.075, 0.36, pig_mat, verts=12)
             leg.parent = pig
     # rooting bob, then tip over at the rifle shot (~9.5 s = frame 286) and stay down
-    for f, rz, lz in [(1, 0.0, 0.0), (70, 0.06, 0.02), (140, -0.05, 0.0), (210, 0.06, 0.02), (282, 0.0, 0.0)]:
+    for f, rz, lz in [(1, 0.0, 0.0), (60, 0.06, 0.02), (120, -0.05, 0.0), (180, 0.06, 0.02), (246, 0.0, 0.0)]:
         pig.rotation_euler = (rz, 0, 0)
         pig.location = (0.55, 0.45, lz)
         pig.keyframe_insert("rotation_euler", frame=f)
         pig.keyframe_insert("location", frame=f)
     pig.rotation_euler = (math.radians(82), 0, 0)
     pig.location = (0.55, 0.45, 0.10)
-    pig.keyframe_insert("rotation_euler", frame=296)
-    pig.keyframe_insert("location", frame=296)
+    pig.keyframe_insert("rotation_euler", frame=258)
+    pig.keyframe_insert("location", frame=258)
     pig.keyframe_insert("rotation_euler", frame=scene.frame_end)
     c3d.set_bezier_easing(pig)
 
@@ -181,12 +181,12 @@ def build(proj, profile="HERO"):
         c3d.set_bezier_easing(cloth)
         return cloth
 
-    flag("US", -6.5, 11.5, us_blue, 700)      # raised on "raised their flag"
-    uk_flag = flag("UK", 7.5, 12.5, uk_red, 760)
+    flag("US", -6.5, 11.5, us_blue, 602)      # raised on "raised their flag"
+    uk_flag = flag("UK", 7.5, 12.5, uk_red, 660)
     uk_flag.location.z = 4.65
-    uk_flag.keyframe_insert("location", frame=1210)
+    uk_flag.keyframe_insert("location", frame=1055)
     uk_flag.location.z = 1.6
-    uk_flag.keyframe_insert("location", frame=1300)  # lowered as Britain sails home
+    uk_flag.keyframe_insert("location", frame=1137)  # lowered as Britain sails home
     c3d.set_bezier_easing(uk_flag)
 
     tents = []
@@ -194,9 +194,9 @@ def build(proj, profile="HERO"):
         t = cone(f"Tent_{i}", (tx, ty, 1.05), 1.55, 2.1, canvas, verts=4)
         t.rotation_euler = (0, 0, math.radians(45))
         t.scale = (0.01, 0.01, 0.01)
-        t.keyframe_insert("scale", frame=982)
+        t.keyframe_insert("scale", frame=872)
         t.scale = (1.0, 1.0, 1.0)
-        t.keyframe_insert("scale", frame=1040)
+        t.keyframe_insert("scale", frame=930)
         t.keyframe_insert("scale", frame=scene.frame_end)
         c3d.set_bezier_easing(t)
         tents.append(t)
@@ -218,10 +218,10 @@ def build(proj, profile="HERO"):
                   rot=(math.radians(90), 0, 0), verts=12)
         gun.parent = ship
     ship.location = (26.0, 40.0, 0.0)
-    ship.keyframe_insert("location", frame=640)
+    ship.keyframe_insert("location", frame=535)
     ship.location = (15.0, 33.0, 0.0)
-    ship.keyframe_insert("location", frame=760)
-    ship.keyframe_insert("location", frame=1210)
+    ship.keyframe_insert("location", frame=660)
+    ship.keyframe_insert("location", frame=1055)
     ship.location = (34.0, 52.0, 0.0)
     ship.keyframe_insert("location", frame=scene.frame_end)
     c3d.set_bezier_easing(ship)
@@ -256,20 +256,20 @@ def build(proj, profile="HERO"):
     cam, focus = c3d.setup_shorts_camera(
         scene, location=(0.2, -6.4, 1.7), target_location=(0.4, 0.6, 0.8), lens_mm=35.0)
     cam_keys = [
-        (1, (0.2, -6.4, 1.7), (0.4, 0.6, 0.8)),        # hook: pig + farmer
-        (127, (-2.6, -4.6, 1.6), (-0.8, 0.2, 0.9)),    # farmer finds pig
-        (238, (-3.2, -3.4, 1.55), (0.2, 0.4, 0.7)),    # rifle
-        (334, (-1.2, -5.2, 2.6), (-3.0, 2.4, 1.5)),    # re-hook: map board whip-pan
-        (445, (2.6, -1.8, 1.8), (5.8, 5.4, 1.2)),      # company farm
-        (541, (1.4, 1.2, 1.6), (3.6, 3.4, 1.1)),       # ten vs a hundred
-        (640, (-3.4, 3.4, 2.2), (-6.2, 11.2, 2.6)),    # US flag rises
-        (730, (-1.0, 4.0, 3.4), (10.0, 26.0, 2.2)),    # warship reveal
-        (808, (0.0, 5.5, 2.4), (0.5, 12.5, 1.8)),      # between camps
-        (904, (0.0, 6.8, 2.0), (0.5, 11.8, 1.5)),      # commanders hold fire
-        (982, (0.0, 2.0, 5.2), (0.5, 14.5, 1.2)),      # twelve years, tents
-        (1102, (-1.4, -0.6, 1.9), (-3.0, 2.3, 1.5)),   # border drawn
-        (1210, (2.0, 2.0, 3.2), (16.0, 34.0, 2.4)),    # Britain sails home
-        (1300, (0.2, -6.4, 1.7), (0.4, 0.6, 0.8)),     # loop framing
+        (1, (0.2, -6.4, 1.7), (0.4, 0.6, 0.8)),
+        (121, (-2.6, -4.6, 1.6), (-0.8, 0.2, 0.9)),
+        (210, (-3.2, -3.4, 1.55), (0.2, 0.4, 0.7)),
+        (280, (-1.2, -5.2, 2.6), (-3.0, 2.4, 1.5)),
+        (364, (2.6, -1.8, 1.8), (5.8, 5.4, 1.2)),
+        (447, (1.4, 1.2, 1.6), (3.6, 3.4, 1.1)),
+        (535, (-3.4, 3.4, 2.2), (-6.2, 11.2, 2.6)),
+        (625, (-1.0, 4.0, 3.4), (10.0, 26.0, 2.2)),
+        (710, (0.0, 5.5, 2.4), (0.5, 12.5, 1.8)),
+        (791, (0.0, 6.8, 2.0), (0.5, 11.8, 1.5)),
+        (872, (0.0, 2.0, 5.2), (0.5, 14.5, 1.2)),
+        (964, (-1.4, -0.6, 1.9), (-3.0, 2.3, 1.5)),
+        (1055, (2.0, 2.0, 3.2), (16.0, 34.0, 2.4)),
+        (1137, (0.2, -6.4, 1.7), (0.4, 0.6, 0.8)),
         (scene.frame_end, (0.2, -6.2, 1.7), (0.4, 0.6, 0.8)),
     ]
     for f, loc, tgt in cam_keys:
@@ -293,13 +293,13 @@ def export_telemetry(scene, out_path: Path):
     events = [
         {"t": 0.2, "dur": 3.5, "type": "outdoor_wind", "gain": 0.35, "speed": 2.0, "obj": "pig"},
         {"t": 4.4, "dur": 0.5, "type": "wood_knock", "gain": 0.5, "speed": 1.0, "obj": "pig"},
-        {"t": 9.5, "dur": 0.7, "type": "air_burst", "gain": 0.85, "speed": 12.0, "obj": "rifle"},
-        {"t": 11.1, "dur": 0.6, "type": "whip_whoosh", "gain": 0.5, "speed": 8.0, "obj": "pig"},
-        {"t": 18.2, "dur": 0.4, "type": "door_slam", "gain": 0.45, "speed": 2.0, "obj": "pig"},
-        {"t": 22.5, "dur": 1.2, "type": "metal_rip", "gain": 0.30, "speed": 3.0, "obj": "ship"},
-        {"t": 26.9, "dur": 2.5, "type": "outdoor_wind", "gain": 0.28, "speed": 3.0, "obj": "ship"},
-        {"t": 40.5, "dur": 1.4, "type": "whip_whoosh", "gain": 0.45, "speed": 6.0, "obj": "ship"},
-        {"t": 43.5, "dur": 3.5, "type": "outdoor_wind", "gain": 0.32, "speed": 2.0, "obj": "pig"},
+        {"t": 8.32, "dur": 0.7, "type": "air_burst", "gain": 0.85, "speed": 12.0, "obj": "rifle"},
+        {"t": 9.33, "dur": 0.6, "type": "whip_whoosh", "gain": 0.5, "speed": 8.0, "obj": "pig"},
+        {"t": 14.9, "dur": 0.4, "type": "door_slam", "gain": 0.45, "speed": 2.0, "obj": "pig"},
+        {"t": 19.0, "dur": 1.2, "type": "metal_rip", "gain": 0.30, "speed": 3.0, "obj": "ship"},
+        {"t": 23.66, "dur": 2.5, "type": "outdoor_wind", "gain": 0.28, "speed": 3.0, "obj": "ship"},
+        {"t": 35.14, "dur": 1.4, "type": "whip_whoosh", "gain": 0.45, "speed": 6.0, "obj": "ship"},
+        {"t": 37.9, "dur": 3.5, "type": "outdoor_wind", "gain": 0.32, "speed": 2.0, "obj": "pig"},
     ]
     c3d.export_audio_telemetry(
         scene, out_path, {"pig": pig, "ship": ship, "rifle": rifle}, events,
