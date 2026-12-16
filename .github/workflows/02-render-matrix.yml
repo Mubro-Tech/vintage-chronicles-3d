@@ -35,12 +35,16 @@ jobs:
           sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
       - run: sudo ln -sf /opt/blender/blender /usr/local/bin/blender
       - run: |
+          blender -b --python-expr "import ensurepip, subprocess, sys; ensurepip.bootstrap(); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow', 'numpy'])"
+          blender -b --python-expr "from PIL import Image; import numpy; print('BLENDER_PIL_OK')"
+      - run: |
           PROJ=$(jq -r '.active_project' active_project.json)
           blender -b -P .agents/skills/vintage-chronicles-3d/scripts/render_chunk.py -- --project "${PROJ}/project.json" --export-telemetry
       - uses: actions/upload-artifact@v4
         with:
           name: audio-telemetry
           path: "**/build/audio_telemetry.json"
+          if-no-files-found: error
 
   render-matrix:
     runs-on: ubuntu-latest
@@ -68,6 +72,9 @@ jobs:
           sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
       - run: sudo ln -sf /opt/blender/blender /usr/local/bin/blender
       - run: |
+          blender -b --python-expr "import ensurepip, subprocess, sys; ensurepip.bootstrap(); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'pillow', 'numpy'])"
+          blender -b --python-expr "from PIL import Image; import numpy; print('BLENDER_PIL_OK')"
+      - run: |
           PROJ=$(jq -r '.active_project' active_project.json)
           blender -b -P .agents/skills/vintage-chronicles-3d/scripts/render_chunk.py -- \
             --project "${PROJ}/project.json" --profile ${{ inputs.profile }} \
@@ -76,7 +83,7 @@ jobs:
         with:
           name: frames-${{ matrix.chunk }}
           path: frames_out/
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   assemble-final:
     needs: [prep-telemetry, render-matrix]
@@ -108,3 +115,4 @@ jobs:
         with:
           name: final-shorts-master
           path: "**/final_9x16*.mp4"
+          if-no-files-found: error
