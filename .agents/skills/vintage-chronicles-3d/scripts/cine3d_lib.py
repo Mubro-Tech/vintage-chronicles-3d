@@ -83,15 +83,29 @@ def setup_render_engine(scene, profile="HERO", samples=None):
     tree.nodes.clear()
     rl = tree.nodes.new('CompositorNodeRLayers')
     glare = tree.nodes.new('CompositorNodeGlare')
-    glare.glare_type = 'FOG_GLOW'
-    glare.quality = 'MEDIUM'
-    glare.threshold = 1.35
-    glare.size = 7
-    glare.mix = -0.82
+    for _prop, _val in (('glare_type', 'FOG_GLOW'), ('quality', 'MEDIUM'),
+                        ('threshold', 1.35), ('size', 7), ('mix', -0.82)):
+        if hasattr(glare, _prop):
+            try:
+                setattr(glare, _prop, _val)
+            except Exception:
+                pass
 
     lens = tree.nodes.new('CompositorNodeLensdist')
-    lens.inputs['Distort'].default_value = -0.005
-    lens.inputs['Dispersion'].default_value = 0.0025
+    # Blender 4.5 renamed/removed the Distort/Dispersion sockets; set only what exists.
+    for _name, _val in (('Distort', -0.005), ('Dispersion', 0.0025),
+                        ('Distortion', -0.005)):
+        if _name in lens.inputs:
+            try:
+                lens.inputs[_name].default_value = _val
+            except Exception:
+                pass
+    for _prop, _val in (('distortion', -0.005), ('dispersion', 0.0025)):
+        if hasattr(lens, _prop):
+            try:
+                setattr(lens, _prop, _val)
+            except Exception:
+                pass
 
     comp = tree.nodes.new('CompositorNodeComposite')
     tree.links.new(rl.outputs['Image'], glare.inputs['Image'])
