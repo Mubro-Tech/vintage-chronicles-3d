@@ -1,0 +1,26 @@
+name: "Gate 2: Edge-TTS Voice + Word Timings"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq python3-pip
+          pip3 install -q edge-tts numpy pillow
+      - run: |
+          PROJ=$(jq -r '.active_project' active_project.json)
+          VOICE=$(jq -r '.voice_id // "en-US-AndrewNeural"' config/user_prefs.json)
+          python3 .agents/skills/vintage-chronicles-3d/scripts/check_script.py "$PROJ"
+          python3 .agents/skills/vintage-chronicles-3d/scripts/free_voice_edge.py "$PROJ" --voice "$VOICE"
+          ffprobe -v error -show_entries format=duration -of csv=p=0 "$PROJ/build/voice.mp3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-and-words
+          path: |
+            **/build/voice.mp3
+            **/build/words.json
