@@ -52,6 +52,7 @@ def sphere(name, loc, scale, mat):
     o.name = name
     o.scale = scale
     bpy.ops.object.transform_apply(scale=True)
+    c3d.add_bevel(o, 0.008)
     if mat:
         o.data.materials.append(mat)
     return o
@@ -63,9 +64,18 @@ def build(proj, profile="HERO"):
     scene.frame_end = int(proj.get("frame_end", 1237))
     samples = proj.get("samples_draft", 14) if profile == "DRAFT" else proj.get("samples_hero", 36)
     c3d.setup_render_engine(scene, profile=profile, samples=samples)
-    c3d.build_unified_world(scene, sun_azimuth_deg=52.0, sun_elevation_deg=30.0, fog_density=0.0016, sky_strength=1.05, sun_strength=5.4)
+    c3d.build_unified_world(scene, sun_azimuth_deg=52.0, sun_elevation_deg=30.0, fog_density=0.0016, sky_strength=0.85, sun_strength=5.4)
 
-    grass = c3d.make_pbr_material("IslandGrass", base_color=(0.07, 0.30, 0.05, 1), roughness=0.92, ao_darken=0.0, dust_top=0.0)
+    scene.view_settings.exposure = -0.18
+    fill_data = bpy.data.lights.new("Cool_Fill", type='SUN')
+    fill_data.energy = 0.85
+    fill_data.color = (0.72, 0.82, 1.0)
+    fill_data.use_shadow = False
+    fill_obj = bpy.data.objects.new("Cool_Fill", fill_data)
+    scene.collection.objects.link(fill_obj)
+    fill_obj.rotation_euler = (math.radians(62), 0, math.radians(-128))
+
+    grass = c3d.make_pbr_material("IslandGrass", base_color=(0.035, 0.21, 0.03, 1), roughness=0.92, ao_darken=0.0, dust_top=0.0)
     soil = c3d.make_pbr_material("PotatoSoil", base_color=(0.16, 0.08, 0.035, 1), roughness=0.95, bump_strength=0.16)
     water = c3d.make_pbr_material("StraitWater", base_color=(0.015, 0.13, 0.34, 1), roughness=0.08, metallic=0.1)
     wood = c3d.make_realistic_wood("CabinWood", roughness=0.62)
@@ -78,10 +88,10 @@ def build(proj, profile="HERO"):
     leaf_mat = c3d.make_pbr_material("PotatoLeaf", base_color=(0.03, 0.26, 0.05, 1), roughness=0.85, dust_top=0.0)
     us_blue = c3d.make_pbr_material("USBlue", base_color=(0.02, 0.06, 0.42, 1), dust_top=0.0, roughness=0.7)
     uk_red = c3d.make_pbr_material("UKRed", base_color=(0.48, 0.02, 0.03, 1), dust_top=0.0, roughness=0.7)
-    canvas = c3d.make_pbr_material("TentCanvas", base_color=(0.82, 0.76, 0.62, 1), roughness=0.9)
+    canvas = c3d.make_pbr_material("TentCanvas", base_color=(0.55, 0.44, 0.24, 1), dust_top=0.0, roughness=0.9)
     iron = c3d.make_pbr_material("CannonIron", base_color=(0.10, 0.11, 0.13, 1), metallic=0.85, roughness=0.38)
     sail_mat = c3d.make_pbr_material("SailCloth", base_color=(0.90, 0.86, 0.76, 1), roughness=0.88)
-    hill_mat = c3d.make_pbr_material("FarHills", base_color=(0.05, 0.19, 0.15, 1), dust_top=0.0, roughness=0.95)
+    hill_mat = c3d.make_pbr_material("FarHills", base_color=(0.025, 0.13, 0.12, 1), dust_top=0.0, roughness=0.95)
 
     # --- One stitched island world: water, island, hills horizon ---
     bpy.ops.mesh.primitive_plane_add(size=900.0, location=(0, 60, -0.55))
@@ -184,8 +194,16 @@ def build(proj, profile="HERO"):
         c3d.set_bezier_easing(cloth)
         return cloth
 
-    flag("US", -4.8, 9.5, us_blue, 602)      # raised on "raised their flag"
+    us_flag = flag("US", -4.8, 9.5, us_blue, 602)      # raised on "raised their flag"
+    for i, dz in enumerate((-0.38, 0.0, 0.38)):  # white stripes read at distance
+        st = box(f"US_Stripe_{i}", (0, 0, 0), (1.96, 0.02, 0.17), sail_mat, bevel=0.0)
+        st.parent = us_flag
+        st.location = (0, -0.035, dz)
     uk_flag = flag("UK", 5.2, 10.0, uk_red, 660)
+    for i, (dx, dz, sx, sz) in enumerate([(0, 0, 1.96, 0.24), (0, 0, 0.30, 1.11)]):  # white cross
+        st = box(f"UK_Cross_{i}", (0, 0, 0), (sx, 0.02, sz), sail_mat, bevel=0.0)
+        st.parent = uk_flag
+        st.location = (dx, -0.035, dz)
     uk_flag.location.z = 5.3
     uk_flag.keyframe_insert("location", frame=1055)
     uk_flag.location.z = 1.6
@@ -193,8 +211,8 @@ def build(proj, profile="HERO"):
     c3d.set_bezier_easing(uk_flag)
 
     tents = []
-    for i, (tx, ty) in enumerate([(-6.8, 11.8), (-3.9, 12.6), (-5.6, 14.0), (4.2, 12.8), (7.0, 12.2), (5.8, 14.2)]):
-        t = cone(f"Tent_{i}", (tx, ty, 1.05), 1.55, 2.1, canvas, verts=4)
+    for i, (tx, ty) in enumerate([(-6.4, 11.2), (-3.6, 12.0), (-5.2, 13.2), (3.9, 12.2), (6.6, 11.6), (5.4, 13.4)]):
+        t = cone(f"Tent_{i}", (tx, ty, 1.3), 1.9, 2.6, canvas, verts=4)
         t.rotation_euler = (0, 0, math.radians(45))
         t.scale = (0.01, 0.01, 0.01)
         t.keyframe_insert("scale", frame=872)
@@ -232,12 +250,12 @@ def build(proj, profile="HERO"):
 
     # --- Bespoke 1859 characters (new cast, storybook inked) ---
     c3d.create_storybook_character(
-        "Farmer", location=(-1.7, -0.7, 0.0), rot_z=18.0, cache_dir=CHARS,
+        "Farmer", location=(-1.25, -0.55, 0.0), rot_z=18.0, cache_dir=CHARS,
         coat_color=(122, 88, 58), hat_style="cap", hat_color=(96, 70, 46),
         hair_color=(70, 50, 34), mustache=True)
-    rifle = cyl("Farmer_Rifle", (-1.35, -0.45, 1.05), 0.035, 1.25, iron,
+    rifle = cyl("Farmer_Rifle", (-0.95, -0.32, 1.05), 0.035, 1.25, iron,
                 rot=(math.radians(65), 0, math.radians(-18)), verts=10)
-    box("Rifle_Stock", (-1.62, -0.72, 0.72), (0.07, 0.30, 0.14), dark_wood,
+    box("Rifle_Stock", (-1.2, -0.58, 0.72), (0.07, 0.30, 0.14), dark_wood,
         rot=(math.radians(28), 0, 0))
     c3d.create_storybook_character(
         "Farm_Manager", location=(5.4, 4.9, 0.0), rot_z=-24.0, cache_dir=CHARS,
@@ -258,23 +276,23 @@ def build(proj, profile="HERO"):
 
     # --- Camera: dense keys tied to script lines, never sleeps, pitch guard respected ---
     cam, focus = c3d.setup_shorts_camera(
-        scene, location=(-0.4, -5.0, 1.8), target_location=(-0.2, 0.2, 0.85), lens_mm=40.0)
+        scene, location=(-0.6, -6.2, 1.5), target_location=(-0.5, 0.3, 0.95), lens_mm=32.0)
     cam_keys = [
-        (1, (-0.4, -5.0, 1.8), (-0.2, 0.2, 0.85)),
-        (121, (-2.8, -3.2, 1.6), (-1.2, -0.2, 0.9)),
-        (210, (-3.0, -2.6, 1.5), (0.2, 0.3, 0.7)),
-        (280, (-0.6, -4.2, 2.4), (-2.9, 2.2, 1.5)),
-        (364, (2.2, -0.6, 1.8), (5.6, 5.2, 1.2)),
-        (447, (2.8, 1.4, 1.6), (5.2, 4.9, 1.0)),
-        (535, (-1.6, 2.6, 2.2), (-4.6, 9.3, 2.8)),
-        (625, (0.5, 3.0, 3.0), (9.0, 24.0, 2.6)),
-        (710, (0.0, 1.0, 3.2), (0.2, 10.0, 2.2)),
-        (791, (0.0, 3.4, 2.0), (0.2, 9.2, 1.4)),
-        (872, (0.0, -0.5, 4.6), (0.0, 11.5, 1.0)),
-        (964, (-1.2, -0.8, 1.9), (-3.0, 2.2, 1.5)),
-        (1055, (1.5, 1.5, 3.0), (12.0, 30.0, 2.4)),
-        (1137, (-0.4, -5.0, 1.8), (-0.2, 0.2, 0.85)),
-        (scene.frame_end, (-0.4, -4.8, 1.8), (-0.2, 0.2, 0.85)),
+        (1, (-0.6, -6.2, 1.5), (-0.5, 0.3, 0.95)),
+        (121, (-3.4, -2.4, 1.5), (-0.6, 0.4, 0.8)),
+        (210, (-2.2, -3.6, 1.45), (0.55, 0.45, 0.6)),
+        (280, (-0.6, -4.2, 2.2), (-2.9, 2.2, 1.5)),
+        (364, (2.2, -0.6, 1.7), (5.6, 5.2, 1.2)),
+        (447, (2.8, 1.4, 1.55), (5.2, 4.9, 1.0)),
+        (535, (-1.4, 2.2, 2.0), (-4.6, 9.3, 2.8)),
+        (625, (0.5, 2.6, 2.8), (9.0, 24.0, 2.6)),
+        (710, (0.0, 2.2, 2.6), (0.2, 9.6, 2.0)),
+        (791, (0.0, 4.2, 1.9), (0.2, 9.0, 1.3)),
+        (872, (0.0, 0.5, 5.0), (0.0, 11.0, 1.2)),
+        (964, (-1.2, -0.8, 1.8), (-3.0, 2.2, 1.5)),
+        (1055, (1.5, 1.5, 2.8), (12.0, 30.0, 2.4)),
+        (1137, (-0.6, -6.2, 1.5), (-0.5, 0.3, 0.95)),
+        (scene.frame_end, (-0.6, -6.0, 1.5), (-0.5, 0.3, 0.95)),
     ]
     for f, loc, tgt in cam_keys:
         cam.location = loc
