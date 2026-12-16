@@ -67,14 +67,6 @@ def build(proj, profile="HERO"):
     c3d.build_unified_world(scene, sun_azimuth_deg=52.0, sun_elevation_deg=30.0, fog_density=0.0016, sky_strength=0.85, sun_strength=5.4)
 
     scene.view_settings.exposure = -0.18
-    fill_data = bpy.data.lights.new("Cool_Fill", type='SUN')
-    fill_data.energy = 0.85
-    fill_data.color = (0.72, 0.82, 1.0)
-    fill_data.use_shadow = False
-    fill_obj = bpy.data.objects.new("Cool_Fill", fill_data)
-    scene.collection.objects.link(fill_obj)
-    fill_obj.rotation_euler = (math.radians(62), 0, math.radians(-128))
-
     grass = c3d.make_pbr_material("IslandGrass", base_color=(0.035, 0.21, 0.03, 1), roughness=0.92, ao_darken=0.0, dust_top=0.0)
     soil = c3d.make_pbr_material("PotatoSoil", base_color=(0.16, 0.08, 0.035, 1), roughness=0.95, bump_strength=0.16)
     water = c3d.make_pbr_material("StraitWater", base_color=(0.015, 0.13, 0.34, 1), roughness=0.08, metallic=0.1)
@@ -100,6 +92,10 @@ def build(proj, profile="HERO"):
     sea["cine3d_role"] = "terrain"
     sea.data.materials.append(water)
 
+    for _n in grass.node_tree.nodes:  # shadow side never pure black
+        if _n.type == 'BSDF_PRINCIPLED':
+            _n.inputs["Emission Color"].default_value = (0.02, 0.09, 0.02, 1)
+            _n.inputs["Emission Strength"].default_value = 0.35
     island = cyl("SanJuan_Island", (0, 6, -0.30), 34.0, 0.6, grass, verts=48)
     island["cine3d_role"] = "terrain"
     for i, (hx, hy, hr, hh) in enumerate([(-70, 95, 42, 17), (10, 120, 55, 22), (85, 90, 40, 15), (-95, 20, 36, 13), (100, 15, 38, 14)]):
@@ -133,7 +129,7 @@ def build(proj, profile="HERO"):
     box("Cabin_Roof_B", (-4.6, 4.18, 3.12), (3.9, 1.78, 0.14), roof_mat, rot=(math.radians(-28), 0, 0))
     box("Cabin_Door", (-4.6, 1.86, 1.05), (0.85, 0.08, 2.05), dark_wood)
     map_board = box("Island_Map_Board", (-3.05, 2.2, 1.55), (0.06, 1.5, 1.05), white_mat, bevel=0.005)
-    border_line = box("Border_Line", (-2.99, 2.2, 1.55), (0.03, 0.05, 0.95), uk_red, bevel=0.0)
+    border_line = box("Border_Line", (-2.99, 2.2, 1.55), (0.03, 0.05, 0.95), uk_red, bevel=0.004)
     border_line.location.y = 1.85
     border_line.keyframe_insert("location", frame=964)
     border_line.location.y = 2.45
@@ -185,7 +181,7 @@ def build(proj, profile="HERO"):
     # --- Camps, flags, tents ---
     def flag(name, x, y, mat, raise_frame):
         cyl(f"{name}_Pole", (x, y, 3.0), 0.06, 6.0, dark_wood, verts=12)
-        cloth = box(f"{name}_Flag", (x + 1.0, y, 1.2), (2.0, 0.03, 1.15), mat, bevel=0.0)
+        cloth = box(f"{name}_Flag", (x + 1.0, y, 1.2), (2.0, 0.03, 1.15), mat, bevel=0.004)
         cloth.location.z = 1.2
         cloth.keyframe_insert("location", frame=max(1, raise_frame - 60))
         cloth.location.z = 5.3
@@ -195,15 +191,20 @@ def build(proj, profile="HERO"):
         return cloth
 
     us_flag = flag("US", -4.8, 9.5, us_blue, 602)      # raised on "raised their flag"
-    for i, dz in enumerate((-0.38, 0.0, 0.38)):  # white stripes read at distance
-        st = box(f"US_Stripe_{i}", (0, 0, 0), (1.96, 0.02, 0.17), sail_mat, bevel=0.0)
-        st.parent = us_flag
-        st.location = (0, -0.035, dz)
+    for i, dz in enumerate((-0.38, 0.0, 0.38)):  # white stripes, z-keyframed with cloth
+        st = box(f"US_Stripe_{i}", (-3.8, 9.465, 1.2 + dz), (1.96, 0.02, 0.17), sail_mat, bevel=0.004)
+        st.location.z = 1.2 + dz; st.keyframe_insert("location", frame=542)
+        st.location.z = 5.3 + dz; st.keyframe_insert("location", frame=602)
+        st.keyframe_insert("location", frame=scene.frame_end)
+        c3d.set_bezier_easing(st)
     uk_flag = flag("UK", 5.2, 10.0, uk_red, 660)
-    for i, (dx, dz, sx, sz) in enumerate([(0, 0, 1.96, 0.24), (0, 0, 0.30, 1.11)]):  # white cross
-        st = box(f"UK_Cross_{i}", (0, 0, 0), (sx, 0.02, sz), sail_mat, bevel=0.0)
-        st.parent = uk_flag
-        st.location = (dx, -0.035, dz)
+    for i, (sx, sz) in enumerate([(1.96, 0.24), (0.30, 1.11)]):  # white cross
+        st = box(f"UK_Cross_{i}", (6.2, 9.965, 1.2), (sx, 0.02, sz), sail_mat, bevel=0.004)
+        st.location.z = 1.2; st.keyframe_insert("location", frame=600)
+        st.location.z = 5.3; st.keyframe_insert("location", frame=660)
+        st.keyframe_insert("location", frame=1055)
+        st.location.z = 1.6; st.keyframe_insert("location", frame=1137)
+        c3d.set_bezier_easing(st)
     uk_flag.location.z = 5.3
     uk_flag.keyframe_insert("location", frame=1055)
     uk_flag.location.z = 1.6
@@ -211,7 +212,7 @@ def build(proj, profile="HERO"):
     c3d.set_bezier_easing(uk_flag)
 
     tents = []
-    for i, (tx, ty) in enumerate([(-6.4, 11.2), (-3.6, 12.0), (-5.2, 13.2), (3.9, 12.2), (6.6, 11.6), (5.4, 13.4)]):
+    for i, (tx, ty) in enumerate([(-6.0, 10.6), (-3.4, 11.4), (-5.0, 12.4), (3.7, 11.6), (6.2, 11.0), (5.2, 12.6)]):
         t = cone(f"Tent_{i}", (tx, ty, 1.3), 1.9, 2.6, canvas, verts=4)
         t.rotation_euler = (0, 0, math.radians(45))
         t.scale = (0.01, 0.01, 0.01)
@@ -276,10 +277,10 @@ def build(proj, profile="HERO"):
 
     # --- Camera: dense keys tied to script lines, never sleeps, pitch guard respected ---
     cam, focus = c3d.setup_shorts_camera(
-        scene, location=(-0.6, -6.2, 1.5), target_location=(-0.5, 0.3, 0.95), lens_mm=32.0)
+        scene, location=(-0.5, -5.4, 1.35), target_location=(0.1, 0.4, 0.9), lens_mm=32.0)
     cam_keys = [
-        (1, (-0.6, -6.2, 1.5), (-0.5, 0.3, 0.95)),
-        (121, (-3.4, -2.4, 1.5), (-0.6, 0.4, 0.8)),
+        (1, (-0.5, -5.4, 1.35), (0.1, 0.4, 0.9)),
+        (121, (-3.4, -2.4, 1.5), (0.3, 0.5, 0.7)),
         (210, (-2.2, -3.6, 1.45), (0.55, 0.45, 0.6)),
         (280, (-0.6, -4.2, 2.2), (-2.9, 2.2, 1.5)),
         (364, (2.2, -0.6, 1.7), (5.6, 5.2, 1.2)),
@@ -288,11 +289,11 @@ def build(proj, profile="HERO"):
         (625, (0.5, 2.6, 2.8), (9.0, 24.0, 2.6)),
         (710, (0.0, 2.2, 2.6), (0.2, 9.6, 2.0)),
         (791, (0.0, 4.2, 1.9), (0.2, 9.0, 1.3)),
-        (872, (0.0, 0.5, 5.0), (0.0, 11.0, 1.2)),
+        (872, (0.0, 1.5, 4.2), (0.0, 10.8, 1.4)),
         (964, (-1.2, -0.8, 1.8), (-3.0, 2.2, 1.5)),
         (1055, (1.5, 1.5, 2.8), (12.0, 30.0, 2.4)),
-        (1137, (-0.6, -6.2, 1.5), (-0.5, 0.3, 0.95)),
-        (scene.frame_end, (-0.6, -6.0, 1.5), (-0.5, 0.3, 0.95)),
+        (1137, (-0.5, -5.4, 1.35), (0.1, 0.4, 0.9)),
+        (scene.frame_end, (-0.5, -5.2, 1.35), (0.1, 0.4, 0.9)),
     ]
     for f, loc, tgt in cam_keys:
         cam.location = loc
