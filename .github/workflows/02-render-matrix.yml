@@ -1,0 +1,110 @@
+name: "Gate 5: 20-Runner 30fps Cloud Render"
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Render Quality"
+        required: true
+        default: "HERO"
+        type: choice
+        options:
+          - "DRAFT"
+          - "HERO"
+
+jobs:
+  prep-telemetry:
+    runs-on: ubuntu-latest
+    env:
+      BLENDER_VER: "4.5.17"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache-blender
+        with:
+          path: /opt/blender
+          key: blender-linux-x64-${{ env.BLENDER_VER }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 xz-utils jq python3-pip
+          pip3 install -q pillow numpy
+      - if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/blender
+          wget -q "https://download.blender.org/release/Blender4.5/blender-${{ env.BLENDER_VER }}-linux-x64.tar.xz" -O /tmp/blender.tar.xz
+          sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - run: sudo ln -sf /opt/blender/blender /usr/local/bin/blender
+      - run: |
+          PROJ=$(jq -r '.active_project' active_project.json)
+          blender -b -P .agents/skills/vintage-chronicles-3d/scripts/render_chunk.py -- --project "${PROJ}/project.json" --export-telemetry
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-telemetry
+          path: "**/build/audio_telemetry.json"
+
+  render-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      BLENDER_VER: "4.5.17"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache-blender
+        with:
+          path: /opt/blender
+          key: blender-linux-x64-${{ env.BLENDER_VER }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libice6 xz-utils jq python3-pip
+          pip3 install -q pillow numpy
+      - if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/blender
+          wget -q "https://download.blender.org/release/Blender4.5/blender-${{ env.BLENDER_VER }}-linux-x64.tar.xz" -O /tmp/blender.tar.xz
+          sudo tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - run: sudo ln -sf /opt/blender/blender /usr/local/bin/blender
+      - run: |
+          PROJ=$(jq -r '.active_project' active_project.json)
+          blender -b -P .agents/skills/vintage-chronicles-3d/scripts/render_chunk.py -- \
+            --project "${PROJ}/project.json" --profile ${{ inputs.profile }} \
+            --chunk ${{ matrix.chunk }} --total-chunks 20 --out frames_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: frames_out/
+          if-no-files-found: ignore
+
+  assemble-final:
+    needs: [prep-telemetry, render-matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq python3-pip wget
+          pip3 install -q numpy edge-tts pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio-telemetry
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: all_frames
+          merge-multiple: true
+      - run: |
+          PROJ=$(jq -r '.active_project' active_project.json)
+          if [ ! -f "$PROJ/build/voice.mp3" ]; then
+            VOICE=$(jq -r '.voice_id // "en-US-AndrewNeural"' config/user_prefs.json)
+            python3 .agents/skills/vintage-chronicles-3d/scripts/free_voice_edge.py "$PROJ" --voice "$VOICE"
+          fi
+          chmod +x .agents/skills/vintage-chronicles-3d/scripts/build_master.sh
+          .agents/skills/vintage-chronicles-3d/scripts/build_master.sh "$PROJ" all_frames "${PROJ}/final_9x16.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-shorts-master
+          path: "**/final_9x16*.mp4"
