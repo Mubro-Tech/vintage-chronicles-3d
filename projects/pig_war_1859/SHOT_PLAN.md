@@ -1,5 +1,5 @@
 # Pig War 1859 — Shot Plan (30 fps, frame = floor(t*30)+1)
-Timings from check_script.py estimate (128 words, 47.7 s). Re-anchor to build/words.json after cloud Edge-TTS runs; voice websocket is blocked on the local VM proxy, so voice generates in GitHub Actions (workflow 00-voice) exactly like the cloud render.
+Timings re-locked 2026-12-16 to real words.json (Andrew voice approved by Mubeen): 41.242 s, 1237 frames. Line frames: 11, 121, 210, 280, 364, 447, 535, 625, 710, 791, 872, 964, 1055, 1137. Rifle shot word at 8.32 s frame 250, pig down by frame 258.
 
 One continuous island world: potato patch + farmer cabin (foreground), British company farm + sheep fence (midground), two army camps with US/British flags, warship anchored on water, hills horizon. Warm sun, cool shadows, ink lines, dust motes, birds = living background.
 
